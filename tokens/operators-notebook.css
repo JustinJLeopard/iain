@@ -1,0 +1,191 @@
+/*
+ * iain — Operator's Notebook
+ * Design tokens for the artifact pattern.
+ *
+ * Color: warm cream paper, never pure white. Olive-moss accent used sparingly.
+ * Type: system sans for chrome, serif for editorial lede, mono for data.
+ * Density: generous; the page should breathe.
+ * Color is reserved for status (green/amber/red dots) — never decoration.
+ *
+ * Drop this file into a host that renders inline HTML. Reference the variables
+ * directly, or use the included component classes.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* surfaces */
+  --on-bg: #fafaf6;            /* paper, the canvas */
+  --on-surface: rgba(255, 255, 255, 0.46); /* tile body */
+  --on-surface-quiet: rgba(255, 255, 255, 0.32); /* full-width tile */
+  --on-rule: #e9e6dd;          /* soft borders */
+  --on-rule-soft: #d8d4c7;     /* divider rules */
+  --on-rule-dashed: #ece9df;   /* row dividers (lighter) */
+
+  /* ink */
+  --on-ink: #2b2a26;           /* primary text */
+  --on-ink-quiet: #6b6b66;     /* secondary text */
+  --on-label: #948f82;         /* marginalia, kv keys, mono accents */
+  --on-foot: #b3b0a6;          /* footer, deep-quiet text */
+
+  /* status — used only for dots and warn/bad cells */
+  --on-status-ok: #5d8c5a;     /* green */
+  --on-status-warn: #c8841a;   /* amber */
+  --on-status-bad: #b34a3b;    /* red (also accent in rare cases) */
+
+  /* accent — used for max three things per page */
+  --on-accent: #6b7d5b;        /* olive-moss */
+
+  /* type */
+  --on-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --on-font-serif: "Iowan Old Style", "Iowan Old Style Black", "Cambria", Georgia, serif;
+  --on-font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+/* === components === */
+
+.on-page {
+  background: var(--on-bg);
+  color: var(--on-ink);
+  font-family: var(--on-font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 auto;
+  max-width: 940px;
+  padding: 24px 26px 56px;
+}
+
+.on-eyebrow {
+  font-family: var(--on-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--on-label);
+}
+
+.on-lede {
+  font-family: var(--on-font-serif);
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--on-ink);
+  letter-spacing: -0.005em;
+  margin: 6px 0 22px;
+}
+.on-lede em { color: var(--on-accent); font-style: italic; }
+.on-lede .on-pulse-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--on-accent);
+  vertical-align: middle;
+  margin-right: 8px;
+  transform: translateY(-2px);
+}
+
+.on-divider { border-top: 1px dashed var(--on-rule-soft); margin: 0 0 22px; }
+
+.on-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.on-tile {
+  background: var(--on-surface);
+  border: 1px solid var(--on-rule);
+  border-radius: 10px;
+  padding: 16px 18px 14px;
+  position: relative;
+  min-height: 120px;
+}
+.on-tile.full {
+  grid-column: 1 / -1;
+  background: var(--on-surface-quiet);
+}
+
+.on-tile h2 {
+  font-family: var(--on-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--on-label);
+  font-weight: 600;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.on-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.on-dot.green { background: var(--on-status-ok); }
+.on-dot.amber { background: var(--on-status-warn); }
+.on-dot.red   { background: var(--on-status-bad); }
+.on-dot.gray  { background: #c7c4ba; }
+
+.on-conf {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--on-label);
+  font-variant-numeric: tabular-nums;
+  text-transform: lowercase;
+}
+.on-conf b { color: var(--on-ink); font-weight: 600; }
+
+.on-kv {
+  font-family: var(--on-font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+}
+.on-kv .k { color: var(--on-label); text-transform: lowercase; letter-spacing: 0.01em; }
+.on-kv .v { color: var(--on-ink); text-align: right; word-break: break-word; }
+.on-kv .v.warn { color: var(--on-status-warn); }
+.on-kv .v.bad  { color: var(--on-status-bad); }
+
+.on-note {
+  font-family: var(--on-font-mono);
+  font-size: 10.5px;
+  color: var(--on-label);
+  margin-top: 10px;
+  font-style: italic;
+}
+
+.on-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.on-action-btn {
+  font-family: var(--on-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border: 1px solid var(--on-rule-soft);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition: all 120ms ease;
+  font-variant-numeric: tabular-nums;
+}
+.on-action-btn:hover {
+  background: var(--on-accent);
+  color: var(--on-bg);
+  border-color: var(--on-accent);
+}
+.on-action-btn:disabled { opacity: 0.55; cursor: progress; }
+.on-action-btn.success { color: var(--on-status-ok); border-color: var(--on-status-ok); background: rgba(93,140,90,0.08); }
+.on-action-btn.fail    { color: var(--on-status-bad); border-color: var(--on-status-bad); background: rgba(179,74,59,0.08); }
+
+.on-foot {
+  font-family: var(--on-font-mono);
+  font-size: 10px;
+  color: var(--on-foot);
+  margin-top: 26px;
+  text-align: right;
+  letter-spacing: 0.04em;
+}

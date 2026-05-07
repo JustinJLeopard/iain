@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>hello-pulse</title>
+<link rel="stylesheet" href="../../tokens/operators-notebook.css" />
+<style>
+  .spinner { display:inline-block; width:9px; height:9px; border:2px solid var(--on-rule); border-top-color: var(--on-label); border-radius:50%; animation: spin .8s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="on-page">
+  <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:12px">
+    <div class="on-eyebrow">hello · pulse</div>
+    <div class="on-eyebrow" id="ts">—</div>
+  </div>
+
+  <p class="on-lede" id="lede"><span class="spinner"></span> reading…</p>
+
+  <div class="on-divider"></div>
+
+  <div class="on-grid">
+    <div class="on-tile" id="t-host">
+      <h2><span class="on-dot gray"></span>host<span class="on-conf"><b>—</b> conf</span></h2>
+      <div class="body"><span class="spinner"></span></div>
+    </div>
+    <div class="on-tile" id="t-uptime">
+      <h2><span class="on-dot gray"></span>uptime<span class="on-conf"><b>—</b> conf</span></h2>
+      <div class="body"><span class="spinner"></span></div>
+    </div>
+    <div class="on-tile" id="t-load">
+      <h2><span class="on-dot gray"></span>load<span class="on-conf"><b>—</b> conf</span></h2>
+      <div class="body"><span class="spinner"></span></div>
+    </div>
+  </div>
+
+  <div class="on-foot" id="foot">hello-pulse · v1.0</div>
+</div>
+
+<script>
+const BASH = "mcp__YOUR_BRIDGE__bash"; // ← set to your bash bridge tool
+const PREVIEW = !(window.cowork && typeof window.cowork.callMcpTool === "function");
+
+const MOCK = {
+  host: { name: "starbase-01", os: "Ubuntu 24.04", user: "operator" },
+  uptime: { days: 3, hours: 14, sinceBoot: "2026-05-03 06:18" },
+  load: { one: 0.42, five: 0.51, fifteen: 0.48, cores: 16 },
+};
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+async function bash(cmd) {
+  if (PREVIEW) return { stdout: "", exit_code: 0 };
+  try { return await window.cowork.callMcpTool(BASH, { command: cmd }); }
+  catch (e) { return { stdout: "", stderr: String(e), exit_code: -1 }; }
+}
+
+function setTile(id, status, body, conf) {
+  const t = document.getElementById(id);
+  t.querySelector(".on-dot").className = "on-dot " + status;
+  t.querySelector(".body").innerHTML = body;
+  t.querySelector(".on-conf b").textContent = conf.toFixed(2);
+}
+
+async function probeHost() {
+  let d;
+  if (PREVIEW) { d = MOCK.host; }
+  else {
+    const r = await bash(`echo "$(hostname)|$(. /etc/os-release && echo $PRETTY_NAME)|$(whoami)"`);
+    const [name, os, user] = (r.stdout || "").trim().split("|");
+    d = { name, os, user };
+  }
+  setTile("t-host", "green", `
+    <div class="on-kv">
+      <span class="k">name</span><span class="v">${esc(d.name)}</span>
+      <span class="k">os</span><span class="v">${esc(d.os)}</span>
+      <span class="k">user</span><span class="v">${esc(d.user)}</span>
+    </div>
+  `, 0.95);
+  return d;
+}
+
+async function probeUptime() {
+  let d;
+  if (PREVIEW) { d = MOCK.uptime; }
+  else {
+    const r = await bash(`uptime -p; uptime -s`);
+    const lines = (r.stdout || "").trim().split("\n");
+    d = { pretty: lines[0] || "?", sinceBoot: lines[1] || "?" };
+  }
+  setTile("t-uptime", "green", `
+    <div class="on-kv">
+      <span class="k">up</span><span class="v">${d.pretty || (d.days+'d '+d.hours+'h')}</span>
+      <span class="k">since</span><span class="v">${esc(d.sinceBoot)}</span>
+    </div>
+  `, 0.92);
+  return d;
+}
+
+async function probeLoad() {
+  let d;
+  if (PREVIEW) { d = MOCK.load; }
+  else {
+    const r = await bash(`cat /proc/loadavg; nproc`);
+    const lines = (r.stdout || "").trim().split("\n");
+    const parts = (lines[0] || "").split(/\s+/);
+    d = { one: Number(parts[0])||0, five: Number(parts[1])||0, fifteen: Number(parts[2])||0, cores: Number(lines[1])||1 };
+  }
+  const ratio = d.one / Math.max(d.cores, 1);
+  const status = ratio < 0.7 ? "green" : ratio < 1.0 ? "amber" : "red";
+  const conf = ratio < 0.7 ? 0.95 : ratio < 1.0 ? 0.78 : 0.55;
+  setTile("t-load", status, `
+    <div class="on-kv">
+      <span class="k">1m</span><span class="v">${d.one.toFixed(2)}</span>
+      <span class="k">5m</span><span class="v">${d.five.toFixed(2)}</span>
+      <span class="k">15m</span><span class="v">${d.fifteen.toFixed(2)}</span>
+      <span class="k">cores</span><span class="v">${d.cores}</span>
+    </div>
+  `, conf);
+  return d;
+}
+
+function composeLede(f) {
+  const time = new Date();
+  const hr = time.getHours(); const tod = hr < 5 ? "the small hours" : hr < 12 ? "morning" : hr < 17 ? "afternoon" : hr < 21 ? "evening" : "night";
+  const ratio = f.load.one / Math.max(f.load.cores, 1);
+  const parts = [`${tod} on ${f.host.name}.`];
+  parts.push(`Up ${f.uptime.pretty || (f.uptime.days+'d '+f.uptime.hours+'h')}.`);
+  if (ratio < 0.7) parts.push(`Load is gentle — ${f.load.one.toFixed(2)} of ${f.load.cores} cores.`);
+  else if (ratio < 1.0) parts.push(`Load is busy — ${f.load.one.toFixed(2)} of ${f.load.cores} cores.`);
+  else parts.push(`Load is <em>hot</em> — ${f.load.one.toFixed(2)} of ${f.load.cores} cores.`);
+  return `<span class="on-pulse-dot"></span>` + parts.join(" ");
+}
+
+async function init() {
+  const d = new Date();
+  document.getElementById("ts").textContent = d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  document.getElementById("foot").textContent = `hello-pulse · v1.0 · loaded ${d.toLocaleTimeString()}${PREVIEW ? " · preview mode" : ""}`;
+
+  const [host, uptime, load] = await Promise.all([probeHost(), probeUptime(), probeLoad()]);
+  document.getElementById("lede").innerHTML = composeLede({ host, uptime, load });
+}
+
+init().catch(e => { document.getElementById("lede").innerHTML = `<span style="color:var(--on-status-bad)">${e.message}</span>`; });
+</script>
+</body>
+</html>
